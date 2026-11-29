@@ -97,6 +97,8 @@ let victoryStartTime = 0;
 let inputLocked = false;
 let waitingForFinalVictory = false;
 
+let hoveredAbility = -1;
+
 //game state
 function setup() {
   createCanvas(900, 600);
@@ -115,13 +117,13 @@ function setup() {
     mp: 50,
     maxMP: 50,
     color: [200, 70, 70],
-    limitBreak: { name: "Divine Smite", power: 100, type: "attack", attackType: "limitBreak", mpCost: 0 },
+    limitBreak: { name: "Divine Smite", power: 100, type: "attack", description: "Perform a powerful holy slash (significant damage)", attackType: "limitBreak", mpCost: 0 },
     songname1: "Let the Battles Begin (Final Fantasy 7)",
     songname2: "Battle at the Big Bridge (Dissidia Final Fantasy)",
     abilities: [
-      { name: "Slash", description: "A basic sword attack.", power: 25, type: "attack", attackType: "slash", mpCost: 0 },
-      { name: "Blitz", description: "A powerful physical attack.", power: 40, type: "attack", attackType: "slash", mpCost: 10 },
-      { name: "Cross Slash", description: "A powerful attack", power: 80, type: "attack", attackType: "slash", mpCost: 30 }
+      { name: "Slash", description: "Slash the enemy with your sword (low damage)", power: 25, type: "attack", attackType: "slash", mpCost: 0 },
+      { name: "Blitz", description: "Attack the enemy with a swift strike (moderate damage)", power: 40, type: "attack", attackType: "slash", mpCost: 10 },
+      { name: "Cross Slash", description: "Attack the enemy with a powerful cross-shaped slash (high damage)", power: 80, type: "attack", attackType: "slash", mpCost: 30 }
     ]
   },
   {
@@ -134,13 +136,13 @@ function setup() {
     mp: 100,
     maxMP: 100,
     color: [80, 100, 220],
-    limitBreak: { name: "Final Heaven", power: 120, type: "attack", attackType: "limitBreak", mpCost: 0 },
+    limitBreak: { name: "Final Heaven", power: 120, type: "attack", description: "Punch through the enemy with a powerful blow (significant damage)", attackType: "limitBreak", mpCost: 0 },
     songname1: "Theme of Ryu (Marvel vs. Capcom 3)",
     songname2: "Volcanic Rim (Ultra Street Fighter IV)",
     abilities: [
-      { name: "Jab", description: "Launch a quick punch at the enemy", power: 15, type: "attack", attackType: "blunt", mpCost: 0 },
-      { name: "Flurry of Blows", description: "Kick the enemy", power: 100, type: "attack", attackType: "blunt", mpCost: 40 },
-      { name: "Ki Restoration", description: "Attack the enemy with a combo", power: 40, type: "restoreMP", mpCost: 0 }
+      { name: "Jab", description: "Launch a quick punch at the enemy (low damage)", power: 15, type: "attack", attackType: "blunt", mpCost: 0 },
+      { name: "Flurry of Blows", description: "Perform a combo on the enemy (high damage)", power: 100, type: "attack", attackType: "blunt", mpCost: 40 },
+      { name: "Ki Restoration", description: "Meditate and restore your ki (moderate MP restoration)", power: 40, type: "restoreMP", mpCost: 0 }
     ]
   },
   {
@@ -153,13 +155,13 @@ function setup() {
     mp: 120,
     maxMP: 120,
     color: [220, 190, 80],
-    limitBreak: { name: "Holy Restoration", power: 150, type: "heal", mpCost: 0 },
+    limitBreak: { name: "Full Heal", description: "Restore all of an ally's health (significant HP restoration)", power: 150, type: "heal", mpCost: 0 },
     songname1: "Sylpheed (Atelier Ayesha: The Alchemist of Dusk)",
     songname2: "Sagittarius (Atelier Ayesha: The Alchemist of Dusk)",
     abilities: [
-      { name: "Sacred Flame", description: "Deal damage with holy magic.", power: 10, type: "attack", attackType: "blunt", mpCost: 0 },
-      { name: "Cure Wounds", description: "Restore an ally's health.", power: 30, type: "heal", mpCost: 20 },
-      { name: "Curaga", description: "Restore a large amount of health.", power: 50, type: "heal", mpCost: 40 }
+      { name: "Sacred Flame", description: "Cleanse the enemy with holy flames (low damage)", power: 10, type: "attack", attackType: "blunt", mpCost: 0 },
+      { name: "Cure Wounds", description: "Touch and heal an ally's injuries (moderate HP restoration)", power: 30, type: "heal", mpCost: 20 },
+      { name: "Curaga", description: "Cast a powerful healing spell (high HP restoration)", power: 50, type: "heal", mpCost: 40 }
     ]
   },
   {
@@ -172,13 +174,13 @@ function setup() {
     mp: 100,
     maxMP: 100,
     color: [70, 170, 100],
-    limitBreak: { name: "Ultima Arrow", power: 100, type: "attack", attackType:"limitBreak", mpCost: 0 },
+    limitBreak: { name: "Ultima Arrow", description: "Fire a powerful arrow at the enemy (significant damage)", power: 100, type: "attack", attackType:"limitBreak", mpCost: 0 },
     songname1: "Battle II (Octopath Traveler)",
     songname2: "That of the Name (Bravely Default)",
     abilities: [
-      { name: "Snipe", description: "Fire a quick arrow.", power: 20, type: "attack", attackType: "blunt", mpCost: 0 },
-      { name: "Vicious Mockery", description: "Fire a powerful arrow.", power: 50, type: "attack", attackType: "slash", mpCost: 20 },
-      { name: "Healing Word", description: "Fire three consecutive arrows.", power: 20, type: "heal", mpCost: 20 }
+      { name: "Snipe", description: "Fire an arrow at the enemy (low damage)", power: 20, type: "attack", attackType: "blunt", mpCost: 0 },
+      { name: "Vicious Mockery", description: "Damage the enemy with a cutting insult (moderate damage)", power: 50, type: "attack", attackType: "slash", mpCost: 20 },
+      { name: "Healing Word", description: "Cast a minor healing spell (low HP restoration)", power: 20, type: "heal", mpCost: 20 }
     ]
   },
 ];
@@ -348,9 +350,9 @@ function drawCharacterSelect() {
   fill(255);
   textSize(44);
   text("Choose your character!", width/2, 55);
-  textSize(24);
+  textSize(20);
   fill(180);
-  text("Select 4 characters to begin your adventure.", width/2, 100);
+  text("Select 4 characters to begin your adventure. Your first character matters.", width/2, 100);
 
   // Track which card is being hovered over
   let hoveredCharacter = -1;
@@ -511,7 +513,7 @@ if (gameState === "victory") {
     combatParty = [];
     currentBattleIndex = 0;
     waitingForFinalVictory = false;
-    VictoryTheme.stop();
+    victorySong.stop();
   }
   return;
 }
@@ -762,47 +764,61 @@ function drawGame() {
   textAlign(CENTER, CENTER);
   text("ACTIONS", 175, 42);
 
-  //ability names
-  if (!combatOver && combatParty[currentActor]) {
-    let currentCharacter = combatParty[currentActor];
-    for (let i = 0; i < currentCharacter.abilities.length; i++) {
-      let ability = getDisplayedAbility(currentActor, i);
-      let x = 45;
-      let y = 65 + i * 35;
+  // Ability names
+if (!combatOver && combatParty[currentActor]){
+  let currentCharacter = combatParty[currentActor];
 
-      // Highlight selected ability
-      if (i === selectedAbility) {
-        fill(0, 84, 136);
-      } else {
-        fill(0, 42, 136);
-      }
+  for (let i = 0; i < currentCharacter.abilities.length; i++) {
+    let ability = getDisplayedAbility(currentActor, i);
 
-      rect(x, y, 260, 30);
+    let x = 45;
+    let y = 65 + i * 35;
 
-      fill(255);
-      textSize(24);
-      textAlign(LEFT, CENTER);
-      text(ability.name, x + 12, y + 15);
+    // Highlight selected ability
+    if (i === selectedAbility) {
+      fill(0, 84, 136);
+    } else {
+      fill(0, 42, 136);
     }
-  }
 
-  //battle log
+    rect(x, y, 260, 30);
+
+    fill(255);
+    textSize(24);
+    textAlign(LEFT, CENTER);
+    text(ability.name, x + 12, y + 15);
+  }
+}
+
+  // Battle log
   stroke('white');
   strokeWeight(2);
   fill(0, 42, 136);
   rect(350, 20, 525, 160);
-
+  
   noStroke();
   fill(255);
   textSize(30);
   textAlign(CENTER, CENTER);
   text("BATTLE LOG", 612, 42);
 
-  textSize(24);
+  // Combat message
+  textSize(20);
   textAlign(LEFT, TOP);
+  text(combatMessage, 375, 75, 475, 45);
 
-  //new battle log entry
-  text(combatMessage, 375, 75, 475, 85);
+  // Selected ability information
+  if (!combatOver && !victorySequenceActive && !waitingForNextBattle && !waitingForFinalVictory && combatParty[currentActor]){
+  let ability = getDisplayedAbility(currentActor, selectedAbility);
+
+  textSize(18);
+  text("MP Cost: " + ability.mpCost, 375, 120);
+
+  textSize(18);
+  text(
+    ability.description, 375, 143, 475, 32
+  );
+}
 
   //enemy
   fill(255, 255, 255, enemyFade);
@@ -891,7 +907,7 @@ function drawGame() {
         shakeX = random(-shakeAmount, shakeAmount);
         shakeY = random(-shakeAmount, shakeAmount);
       }
-      image(combatParty[i].image, x+shakeX+35, y+shakeY+35, 60,60);
+      image(combatParty[i].image, x+shakeX+35, y+shakeY+37, 60,60);
     }
 
     //character name
@@ -900,42 +916,38 @@ function drawGame() {
     textAlign(LEFT, CENTER);
     text(character.name, x + 72, y + 17);
 
-    //character HP
-fill(255);
-textSize(16);
-textAlign(LEFT, CENTER);
+  //character HP
+  fill(255);
+  textSize(16);
+  textAlign(LEFT, CENTER);
 
-text(
-  "HP: " + character.health + "/" + character.maxHealth, x+72, y+38);
+  text(
+    "HP: " + character.health + "/" + character.maxHealth, x+72, y+38);
 
-//HP background
-fill(80);
-rect(x + 72, y + 46, 120, 8);
+  //HP background
+  fill(80);
+  rect(x + 72, y + 46, 120, 8);
 
-//HP box
-let healthWidth = 
-map(character.health, 0, character.maxHealth, 0, 120);
-fill(50, 220, 100);
-noStroke();
-rect(x + 72, y + 46, healthWidth, 8);
+  //HP box
+  let healthWidth = map(character.health, 0, character.maxHealth, 0, 120);
+  fill(50, 220, 100);
+  noStroke();
+  rect(x + 72, y + 46, healthWidth, 8);
 
-//character MP
-fill(255);
-textSize(16);
-text(
-  "MP: " + character.mp + "/" + character.maxMP, x+72, y+62);
+  //character MP
+  fill(255);
+  textSize(16);
+  text("MP: " + character.mp + "/" + character.maxMP, x+72, y+62);
 
-//MP background
-fill(80);
-rect(x + 72, y + 70, 120, 8);
+  //MP background
+  fill(80);
+  rect(x + 72, y + 70, 120, 8);
 
-//MP box
-let mpWidth = 
-map(character.mp, 0, character.maxMP, 0, 120);
-
-fill(70, 140, 255);
-noStroke();
-rect(x + 72, y + 70, mpWidth, 8);
+  //MP box
+  let mpWidth = map(character.mp, 0, character.maxMP, 0, 120);
+  fill(70, 140, 255);
+  noStroke();
+  rect(x + 72, y + 70, mpWidth, 8);
   }
 
   //how to play
