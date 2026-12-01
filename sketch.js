@@ -28,16 +28,21 @@ function preload(){
   bardSong2 = loadSound('music/BardBossTheme.mp3');
   menuSong = loadSound('music/MenuTheme.mp3');
   victorySong = loadSound('music/VictoryTheme.mp3');
+  defeatSong = loadSound('music/GameOver.mp3');
   bluntSound = loadSound('music/BluntHit.mp3');
   slashSound = loadSound('music/SharpHit.mp3');
   healSound = loadSound('music/HealSound.mp3');
   mpRestoreSound = loadSound('music/MPSound.mp3');
   lbSound = loadSound('music/LBSound.mp3');
+  lbNotif = loadSound('music/LBNotif.wav');
+  fullHealSound = loadSound('music/FullHeal.mp3');
   bluntSound.setVolume(0.2);
   slashSound.setVolume(0.2);
   healSound.setVolume(0.2);
   mpRestoreSound.setVolume(0.2);
   lbSound.setVolume(0.4);
+  lbNotif.setVolume(0.4);
+  fullHealSound.setVolume(0.4);
 }
 let gameState = "title";
 
@@ -82,6 +87,9 @@ let slashSound;
 let healSound;
 let mpRestoreSound;
 let lbSound;
+let lbNotif;
+let fullHealSound;
+let defeatSong;
 let currentBattleMusic = null;
 let isBossBattle = false;
 
@@ -96,12 +104,13 @@ let victorySequenceActive = false;
 let victoryStartTime = 0;
 let inputLocked = false;
 let waitingForFinalVictory = false;
-
 let hoveredAbility = -1;
+let defeatMusicStarted = false;
 
 //game state
 function setup() {
-  createCanvas(900, 600);
+  let gameCanvas = createCanvas(900, 600);
+  gameCanvas.parent("game");
   textAlign(CENTER, CENTER);
   textFont(gameFont);
   
@@ -141,8 +150,8 @@ function setup() {
     songname2: "Volcanic Rim (Ultra Street Fighter IV)",
     abilities: [
       { name: "Jab", description: "Launch a quick punch at the enemy (low damage)", power: 15, type: "attack", attackType: "blunt", mpCost: 0 },
-      { name: "Flurry of Blows", description: "Perform a combo on the enemy (high damage)", power: 100, type: "attack", attackType: "blunt", mpCost: 40 },
-      { name: "Ki Restoration", description: "Meditate and restore your ki (moderate MP restoration)", power: 40, type: "restoreMP", mpCost: 0 }
+      { name: "Flurry of Blows", description: "Perform a combo on the enemy (high damage)", power: 100, type: "attack", attackType: "blunt", mpCost: 50 },
+      { name: "Ki Restoration", description: "Meditate and restore Monk's ki (moderate MP restoration)", power: 40, type: "restoreMP", mpCost: 0 }
     ]
   },
   {
@@ -155,13 +164,13 @@ function setup() {
     mp: 120,
     maxMP: 120,
     color: [220, 190, 80],
-    limitBreak: { name: "Full Heal", description: "Restore all of an ally's health (significant HP restoration)", power: 150, type: "heal", mpCost: 0 },
+    limitBreak: { name: "Full Resurrection", description: "Revives and fully heal one ally (significant HP restoration + revive)", power: 150, type: "healLB", attackType: "limitBreak", mpCost: 0 },
     songname1: "Sylpheed (Atelier Ayesha: The Alchemist of Dusk)",
     songname2: "Sagittarius (Atelier Ayesha: The Alchemist of Dusk)",
     abilities: [
       { name: "Sacred Flame", description: "Cleanse the enemy with holy flames (low damage)", power: 10, type: "attack", attackType: "blunt", mpCost: 0 },
       { name: "Cure Wounds", description: "Touch and heal an ally's injuries (moderate HP restoration)", power: 30, type: "heal", mpCost: 20 },
-      { name: "Curaga", description: "Cast a powerful healing spell (high HP restoration)", power: 50, type: "heal", mpCost: 40 }
+      { name: "Curaga", description: "Cast a powerful healing spell (high HP restoration)", power: 50, type: "heal", mpCost: 50 }
     ]
   },
   {
@@ -294,6 +303,9 @@ function draw() {
   else if (gameState === "victory") {
     drawVictoryScreen();
   }
+  else if (gameState === "defeat") {
+    drawDefeatScreen();
+  }
 }
 
 function drawTitleScreen() {
@@ -325,13 +337,11 @@ function drawTitleScreen() {
 function drawVictoryScreen() {
   background(15, 20, 35);
 
-  // Victory title
   fill(255, 220, 100);
   textAlign(CENTER, CENTER);
   textSize(64);
   text("VICTORY!", width / 2, 180);
 
-  // Subtitle
   fill(255);
   textSize(24);
   text("You have defeated the final boss!", width / 2, 260);
@@ -339,7 +349,30 @@ function drawVictoryScreen() {
   // Main Menu button
   fill(0, 84, 136);
   rect(width / 2 - 125, 370, 250, 65);
+  fill(255);
+  textSize(26);
+  text("MAIN MENU", width / 2, 402);
+}
 
+function drawDefeatScreen() {
+  background(30, 10, 10);
+  if (!defeatMusicStarted) {
+    defeatSong.setVolume(0.2);
+    defeatSong.play();
+    defeatMusicStarted = true;
+  }
+
+  fill(255, 100, 100);
+  textAlign(CENTER, CENTER);
+  textSize(64);
+  text("DEFEAT!", width / 2, 180);
+
+  fill(255);
+  textSize(24);
+  text("Your party has been defeated.", width / 2, 260);
+
+  fill(0, 84, 136);
+  rect(width / 2 - 125, 370, 250, 65);
   fill(255);
   textSize(26);
   text("MAIN MENU", width / 2, 402);
@@ -493,7 +526,7 @@ function drawCharacterInfo(i, x, y) {
   textAlign(CENTER, CENTER);
 }
 
-//only used for character select
+//only used for character select, victory, and defeat screens
 function mousePressed() {
 
   if (gameState === "title") {
@@ -505,7 +538,6 @@ function mousePressed() {
 }
 
 if (gameState === "victory") {
-
   // Main Menu button
   if (mouseX > width / 2 - 125 && mouseX < width / 2 + 125 && mouseY > 370 && mouseY < 435) {
     gameState = "title";
@@ -517,6 +549,22 @@ if (gameState === "victory") {
   }
   return;
 }
+
+if (gameState === "defeat") {
+  // Main Menu button
+  if (mouseX > width / 2 - 125 && mouseX < width / 2 + 125 && mouseY > 370 && mouseY < 435) {
+    gameState = "title";
+    party = [];
+    combatParty = [];
+    currentBattleIndex = 0;
+    waitingForFinalVictory = false;
+    defeatSong.stop();
+    defeatMusicStarted = false;
+  }
+  return;
+}
+
+
 
   if (gameState === "select") {
     for (let i = 0; i < characters.length; i++) {
@@ -564,25 +612,46 @@ function keyPressed() {
       gameState = "victory";
       return;
     }
+  if (gameState !== "game") {
+    return;
+  }
 
-  if (gameState !== "game") return;
+  if (selectingTarget) {
+  // Cancel target selection
+  if (keyCode === BACKSPACE) {
+    selectingTarget = false;
+    pendingAbility = null;
+    targetSelectionIndex = 0;
+    combatMessage = "Choose an ability.";
+    return;
+  }
+
   //target
   if (selectingTarget) {
+    if (keyCode === BACKSPACE) {
+      selectingTarget = false;
+      pendingAbility = null;
+      targetSelectionIndex = 0;
+      combatMessage = "Choose an ability.";
+      return;
+    }
+  }
+
     if (key === "a" || key === "A") {
       targetSelectionIndex--;
 
-      if (pendingAbility.type === "heal") {
-        if (targetSelectionIndex < 0) {
-          targetSelectionIndex = combatParty.length - 1;
-        }
-      } else {
-        targetSelectionIndex = 0;
+    if (pendingAbility.type === "heal" || pendingAbility.type === "healLB") {
+      if (targetSelectionIndex < 0) {
+        targetSelectionIndex = combatParty.length - 1;
       }
+    } else {
+      targetSelectionIndex = 0;
     }
+  }
 
     if (key === "d" || key === "D") {
       targetSelectionIndex++;
-      if (pendingAbility.type === "heal") {
+      if (pendingAbility.type === "heal" || pendingAbility.type === "healLB") {
         if (targetSelectionIndex >= combatParty.length) {
           targetSelectionIndex = 0;
         }
@@ -594,7 +663,6 @@ function keyPressed() {
     if (keyCode === ENTER) {
       confirmTarget();
     }
-
     return;
   }
 
@@ -882,7 +950,7 @@ if (!combatOver && combatParty[currentActor]){
     }
 
   //highlight party member when healing
-  if (selectingTarget && pendingAbility.type === "heal" && i === targetSelectionIndex){
+  if (selectingTarget && (pendingAbility.type === "heal" || pendingAbility.type === "healLB") && i === targetSelectionIndex){
     noFill();
     stroke(255, 255, 0);
     strokeWeight(4);
@@ -954,7 +1022,7 @@ if (!combatOver && combatParty[currentActor]){
   fill(180);
   textSize(24);
   textAlign(CENTER, CENTER);
-  text("WASD: Navigate     ENTER: Select Ability", width / 2, 595);
+  text("WASD: Navigate     ENTER: Select Ability     Backspace: Cancel", width / 2, 595);
 }
 
 function useAbility() {
@@ -965,7 +1033,6 @@ function useAbility() {
   if (ability.type === "attack") {
     pendingAbility = ability;
     selectingTarget = true;
-    
     // 0 = enemy
     targetSelectionIndex = 0; 
     combatMessage = "Choose an enemy to attack.";
@@ -986,6 +1053,14 @@ function useAbility() {
   selectingTarget = true;
   targetSelectionIndex = 0;
   combatMessage = "Choose a party member to restore MP.";
+  return;
+  }
+  
+  else if (ability.type === "healLB") {
+  pendingAbility = ability;
+  selectingTarget = true;
+  targetSelectionIndex = 0;
+  combatMessage = "Choose a party member to heal.";
   return;
   }
 
@@ -1069,6 +1144,7 @@ else if (ability.type === "heal") {
     character.name + " used " + ability.name +
     " on " + target.name + "!";
 }
+
 // restoreMP
 else if (ability.type === "restoreMP") {
   character.mp += ability.power;
@@ -1081,15 +1157,23 @@ else if (ability.type === "restoreMP") {
     character.name + " used " + ability.name +
     "! Restored " + ability.power + " MP.";
 }
+
+else if (ability.type === "healLB") {
+  let target = combatParty[targetSelectionIndex];
+  target.health += ability.power;
+  if (target.health > target.maxHealth) {
+    target.health = target.maxHealth;
+  }
+  fullHealSound.play();
+  combatMessage =
+    character.name + " used " + ability.name +
+    " on " + target.name + "!";
+}
 selectingTarget = false;
 pendingAbility = null;
 
 // Consume Limit Break charge if it was used
-if (
-  currentActor === 0 &&
-  selectedAbility === 2 &&
-  limitBreakReady
-) {
+if (currentActor === 0 && selectedAbility === 2 && limitBreakReady) {
   limitBreakReady = false;
   limitBreakRoundCounter = 0;
 }
@@ -1146,11 +1230,13 @@ function enemyTurn() {
     member => member.health > 0
   );
 
-  if (remainingMembers.length === 0) {
-    combatOver = true;
-    combatResult = "DEFEAT!";
-    return;
-  }
+if (remainingMembers.length === 0) {
+  combatOver = true;
+  combatResult = "DEFEAT!";
+  gameState = "defeat";
+  stopBattleMusic();
+  return;
+}
 
 // Recover MP for surviving party members
 for (let character of combatParty) {
@@ -1192,14 +1278,14 @@ function advanceLimitBreakCooldown() {
   limitBreakRoundCounter++;
   // Unlock Limit Break every 3 completed rounds
   if (limitBreakRoundCounter >= 3) {
+    lbNotif.play();
     limitBreakReady = true;
     combatMessage = combatParty[0].name + "'s Limit Break is ready!";
   }
 }
-function getDisplayedAbility(actorIndex, abilityIndex) {
 
-  // Replace the third ability with Limit Break
-  // only for the first party member
+//limit break exclusive ability for first party member
+function getDisplayedAbility(actorIndex, abilityIndex) {
   if (actorIndex === 0 && abilityIndex === 2 && limitBreakReady) {
     return combatParty[0].limitBreak;
   }
